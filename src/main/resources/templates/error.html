@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Ошибка')}"></head>
+<body>
+<!-- Своя страница ошибки вместо стандартной Whitelabel Error Page -->
+<header class="topbar">
+    <div class="topbar-inner">
+        <a class="brand" th:href="@{/}"><span class="brand-mark">▦</span> Переговорные</a>
+        <nav class="nav">
+            <a th:href="@{/}">Расписание</a>
+            <a th:href="@{/my}">Мои брони</a>
+            <a th:href="@{/race}">Демо гонки</a>
+        </nav>
+    </div>
+</header>
+
+<main class="page">
+    <div class="alert error">
+        <span class="alert-icon">!</span>
+        <span class="alert-text" th:switch="${status}">
+            <th:block th:case="404">Такой страницы нет (ошибка 404).</th:block>
+            <th:block th:case="400">Некорректный запрос: проверьте адрес и параметры (ошибка 400).</th:block>
+            <th:block th:case="*" th:text="'Что-то пошло не так на сервере (ошибка ' + ${status} + '). Подробности — в консоли приложения.'">Ошибка</th:block>
+        </span>
+    </div>
+    <p><a class="btn primary" th:href="@{/}">Вернуться к расписанию</a></p>
+</main>
+</body>
+</html>
