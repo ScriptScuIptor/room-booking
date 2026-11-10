@@ -4,77 +4,104 @@
 <body>
 <header th:replace="~{fragments/layout :: header('schedule')}"></header>
 
-<main>
-    <div th:replace="~{fragments/layout :: messages}"></div>
+<main class="page">
+    <div th:replace="~{fragments/layout :: messages(true)}"></div>
 
-    <div class="alert info" th:if="${currentUser == null}">
-        Выберите себя в списке «Я» справа вверху, чтобы бронировать комнаты.
+    <div class="page-head">
+        <div>
+            <h1>Расписание комнат</h1>
+            <p class="subtitle">
+                <span th:text="${#strings.capitalize(#temporals.format(date, 'EEEE, d MMMM yyyy'))}">Вторник, 10 ноября 2026</span>
+                <span class="badge" th:if="${date == today}">сегодня</span>
+                <span class="badge" th:if="${date == today.plusDays(1)}">завтра</span>
+            </p>
+        </div>
+
+        <!-- Выбор даты -->
+        <form class="date-nav" th:action="@{/}" method="get">
+            <a class="btn" th:href="@{/(date=${prevDate})}" title="Предыдущий день">← Назад</a>
+            <input type="date" name="date" th:value="${date}" onchange="this.form.submit()" aria-label="Дата">
+            <a class="btn" th:href="@{/(date=${nextDate})}" title="Следующий день">Вперёд →</a>
+            <a class="btn" th:href="@{/(date=${today})}" th:classappend="${date == today} ? 'disabled'">Сегодня</a>
+        </form>
     </div>
 
-    <!-- Выбор даты -->
-    <form class="date-nav" th:action="@{/}" method="get">
-        <a class="btn" th:href="@{/(date=${prevDate})}">&larr;</a>
-        <input type="date" name="date" th:value="${date}" onchange="this.form.submit()">
-        <a class="btn" th:href="@{/(date=${nextDate})}">&rarr;</a>
-        <a class="btn" th:href="@{/(date=${today})}">Сегодня</a>
-    </form>
-
-    <div class="legend">
-        <span><i class="swatch free"></i>свободно</span>
-        <span><i class="swatch taken"></i>занято</span>
-        <span><i class="swatch mine"></i>моя бронь</span>
-        <span><i class="swatch past"></i>прошло</span>
+    <!-- Легенда цветов — над сеткой -->
+    <div class="card legend">
+        <span class="legend-item"><i class="swatch free"></i>Свободно — нажмите, чтобы забронировать</span>
+        <span class="legend-item"><i class="swatch mine"></i>Моя бронь</span>
+        <span class="legend-item"><i class="swatch taken"></i>Занято (указано, кем)</span>
+        <span class="legend-item"><i class="swatch past"></i>Время прошло</span>
     </div>
 
     <!-- Сетка «комнаты × слоты по 30 минут» -->
-    <div class="grid-wrap">
+    <div class="card grid-wrap">
         <table class="grid">
             <thead>
             <tr>
                 <th class="room-col">Комната</th>
-                <th th:each="slot : ${grid.slots}" th:text="${#temporals.format(slot, 'HH:mm')}">08:00</th>
+                <th th:each="slot : ${grid.slots}"
+                    th:classappend="${slot.minute == 0} ? 'hour' : 'half'"
+                    th:text="${#temporals.format(slot, 'HH:mm')}">08:00</th>
             </tr>
             </thead>
             <tbody>
             <tr th:each="row : ${grid.rows}">
                 <th class="room-col">
-                    <span th:text="${row.room.name}">Альфа</span>
-                    <small th:text="${row.room.capacity} + ' мест'">4 места</small>
+                    <span class="room-name" th:text="${row.room.name}">Альфа</span>
+                    <span class="room-cap" th:text="'до ' + ${row.room.capacity} + ' чел.'">до 4 чел.</span>
                 </th>
                 <td th:each="cell : ${row.cells}"
-                    th:class="'slot ' + ${#strings.toLowerCase(cell.state.name())}"
-                    th:attr="data-room-id=${row.room.id},data-room-name=${row.room.name},data-time=${#temporals.format(cell.time, 'HH:mm')}"
-                    th:title="${cell.booking != null} ? ${cell.booking.user.name + ': ' + cell.booking.topic + ' (' + #temporals.format(cell.booking.startTime, 'HH:mm') + '–' + #temporals.format(cell.booking.endTime, 'HH:mm') + ')'} : ${#temporals.format(cell.time, 'HH:mm')}">
-                    <span th:if="${cell.firstOfBooking}" th:text="${cell.booking.user.name}">Борис</span>
+                    th:class="'slot ' + ${#strings.toLowerCase(cell.state.name())} + (${cell.time.minute == 0} ? ' hour' : '')"
+                    th:attr="data-room-id=${row.room.id},data-room-name=${row.room.name},data-time=${#temporals.format(cell.time, 'HH:mm')},tabindex=${cell.state.name() == 'FREE'} ? 0 : null"
+                    th:title="${cell.booking != null}
+                        ? ${cell.booking.user.name + ' · ' + cell.booking.topic + ' · ' + #temporals.format(cell.booking.startTime, 'HH:mm') + '–' + #temporals.format(cell.booking.endTime, 'HH:mm')}
+                        : (${cell.state.name() == 'FREE'} ? ${'Свободно с ' + #temporals.format(cell.time, 'HH:mm')} : 'Время прошло')">
+                    <span class="slot-label" th:if="${cell.firstOfBooking}"
+                          th:style="'width: calc(' + ${cell.span} + ' * 100% + ' + ${cell.span - 1} + 'px)'">
+                        <b th:text="${cell.booking.user.name}">Борис</b>
+                        <small th:text="${cell.booking.topic}">Тема</small>
+                    </span>
                 </td>
             </tr>
             </tbody>
         </table>
     </div>
+    <p class="hint">Шаг сетки — 30 минут, рабочие часы с 8:00 до 20:00. Наведите курсор на бронь, чтобы увидеть тему и время.</p>
 </main>
 
 <!-- Модальное окно бронирования (показывается из schedule.js) -->
 <div class="modal-backdrop" id="bookingModal" hidden>
-    <form class="modal" th:action="@{/bookings}" method="post">
-        <h2>Бронирование</h2>
-        <p class="modal-summary" id="modalSummary">Комната, время</p>
+    <form class="modal" th:action="@{/bookings}" method="post" role="dialog" aria-labelledby="modalTitle">
+        <h2 id="modalTitle">Новая бронь</h2>
+
+        <dl class="modal-facts">
+            <dt>Комната</dt><dd id="modalRoom">Альфа</dd>
+            <dt>Дата</dt><dd th:text="${#temporals.format(date, 'd MMMM yyyy')}">10 ноября 2026</dd>
+            <dt>Время</dt><dd id="modalTime">10:00 – 11:00</dd>
+        </dl>
 
         <input type="hidden" name="roomId" id="formRoomId">
         <input type="hidden" name="date" th:value="${date}">
         <input type="hidden" name="startTime" id="formStartTime">
 
-        <label for="formDuration">Длительность</label>
-        <select name="durationMinutes" id="formDuration">
-            <option value="30">30 минут</option>
-            <option value="60" selected>1 час</option>
-            <option value="90">1,5 часа</option>
-            <option value="120">2 часа</option>
-            <option value="150">2,5 часа</option>
-            <option value="180">3 часа</option>
-        </select>
+        <div class="field">
+            <label for="formDuration">Длительность</label>
+            <select name="durationMinutes" id="formDuration">
+                <option value="30">30 минут</option>
+                <option value="60" selected>1 час</option>
+                <option value="90">1 час 30 минут</option>
+                <option value="120">2 часа</option>
+                <option value="150">2 часа 30 минут</option>
+                <option value="180">3 часа</option>
+            </select>
+            <small class="field-hint" id="modalFreeHint"></small>
+        </div>
 
-        <label for="formTopic">Тема встречи</label>
-        <input type="text" name="topic" id="formTopic" maxlength="200" required placeholder="Например, планёрка">
+        <div class="field">
+            <label for="formTopic">Тема встречи</label>
+            <input type="text" name="topic" id="formTopic" maxlength="200" required placeholder="Например: планёрка команды">
+        </div>
 
         <div class="modal-actions">
             <button type="button" class="btn" id="modalCancel">Отмена</button>

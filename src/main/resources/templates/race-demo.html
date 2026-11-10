@@ -4,59 +4,89 @@
 <body>
 <header th:replace="~{fragments/layout :: header('race')}"></header>
 
-<main>
-    <h1>Демо гонки</h1>
-    <p class="lead">
-        Кнопка отправляет на сервер <b>10 одновременных запросов</b> на один и тот же слот от разных пользователей.
-        С блокировкой (<code>SELECT … FOR UPDATE</code>) успешен ровно один, остальные получают отказ.
-        Без блокировки несколько запросов одновременно видят «свободно», и в базе появляются двойные брони.
-    </p>
+<main class="page">
+    <!-- Сюда race.js выводит сообщения об успехе и ошибке -->
+    <div th:replace="~{fragments/layout :: messages(false)}"></div>
 
-    <div class="race-panel">
-        <label>Комната
-            <select id="raceRoom">
-                <option th:each="r : ${rooms}" th:value="${r.id}" th:text="${r.name}">Альфа</option>
-            </select>
-        </label>
-        <label>Дата
-            <input type="date" id="raceDate" th:value="${defaultDate}">
-        </label>
-        <label>Начало
-            <select id="raceTime">
-                <th:block th:each="h : ${#numbers.sequence(8, 19)}" th:with="hh=${h < 10 ? '0' + h : '' + h}">
-                    <option th:value="${hh} + ':00'" th:text="${hh} + ':00'" th:selected="${h == 10}">10:00</option>
-                    <option th:value="${hh} + ':30'" th:text="${hh} + ':30'">10:30</option>
-                </th:block>
-            </select>
-        </label>
-        <label>Длительность
-            <select id="raceDuration">
-                <option value="30">30 минут</option>
-                <option value="60" selected>1 час</option>
-                <option value="120">2 часа</option>
-            </select>
-        </label>
-
-        <label class="toggle">
-            <input type="checkbox" id="raceUnsafe">
-            <span>без блокировки (небезопасно)</span>
-        </label>
-
-        <div class="race-buttons">
-            <button type="button" class="btn primary big" id="raceRun">Запустить 10 запросов</button>
-            <button type="button" class="btn" id="raceClear">Очистить слот</button>
+    <div class="page-head">
+        <div>
+            <h1>Демо гонки</h1>
+            <p class="subtitle">10 одновременных запросов на один и тот же слот от разных пользователей</p>
         </div>
     </div>
 
-    <section class="race-result" id="raceResult" hidden>
-        <div class="mode" id="raceMode"></div>
-        <div class="counters">
-            <div class="counter ok"><b id="okCount">0</b><span>успешно</span></div>
-            <div class="counter fail"><b id="failCount">0</b><span>отказов</span></div>
-            <div class="counter db"><b id="dbCount">0</b><span>броней в БД на слот</span></div>
+    <div class="card explain">
+        <div>
+            <h3 class="safe-title">С блокировкой</h3>
+            <p>Каждый запрос в своей транзакции делает <code>SELECT … FOR UPDATE</code> строки комнаты.
+                Запросы встают в очередь, второй видит бронь первого → <b>1 успех, 9 отказов</b>.</p>
         </div>
-        <div class="alert" id="raceVerdict"></div>
-        <h3>Ответы сервера (в порядке завершения)</h3>
+        <div>
+            <h3 class="unsafe-title">Без блокировки</h3>
+            <p>Все запросы одновременно проверяют «свободно ли?», все видят «да» и все сохраняют бронь →
+                <b>двойные брони</b> в базе.</p>
+        </div>
+    </div>
+
+    <section class="card race-panel">
+        <h2>Параметры</h2>
+        <div class="race-fields">
+            <div class="field">
+                <label for="raceRoom">Комната</label>
+                <select id="raceRoom">
+                    <option th:each="r : ${rooms}" th:value="${r.id}" th:text="${r.name}">Альфа</option>
+                </select>
+            </div>
+            <div class="field">
+                <label for="raceDate">Дата</label>
+                <input type="date" id="raceDate" th:value="${defaultDate}">
+            </div>
+            <div class="field">
+                <label for="raceTime">Начало</label>
+                <select id="raceTime">
+                    <th:block th:each="h : ${#numbers.sequence(8, 19)}" th:with="hh=${h < 10 ? '0' + h : '' + h}">
+                        <option th:value="${hh} + ':00'" th:text="${hh} + ':00'" th:selected="${h == 10}">10:00</option>
+                        <option th:value="${hh} + ':30'" th:text="${hh} + ':30'">10:30</option>
+                    </th:block>
+                </select>
+            </div>
+            <div class="field">
+                <label for="raceDuration">Длительность</label>
+                <select id="raceDuration">
+                    <option value="30">30 минут</option>
+                    <option value="60" selected>1 час</option>
+                    <option value="120">2 часа</option>
+                </select>
+            </div>
+        </div>
+
+        <label class="switch">
+            <input type="checkbox" id="raceUnsafe">
+            <span class="switch-track"><span class="switch-thumb"></span></span>
+            <span class="switch-text">
+                <b>Без блокировки</b>
+                <small id="raceModeHint">Выключено: защищённый режим с SELECT … FOR UPDATE</small>
+            </span>
+        </label>
+
+        <div class="race-buttons">
+            <button type="button" class="btn primary big" id="raceRun">Отправить 10 запросов</button>
+            <button type="button" class="btn" id="raceClear">Очистить слот</button>
+        </div>
+        <p class="hint">Перед каждым запуском слот очищается автоматически, остальные брони не затрагиваются.</p>
+    </section>
+
+    <section class="card race-result" id="raceResult" hidden>
+        <div class="result-head">
+            <h2>Результат</h2>
+            <span class="mode" id="raceMode"></span>
+        </div>
+        <div class="counters">
+            <div class="counter ok"><b id="okCount">0</b><span>успешных броней</span></div>
+            <div class="counter fail"><b id="failCount">0</b><span>отказов</span></div>
+            <div class="counter db"><b id="dbCount">0</b><span>броней в базе на этот слот</span></div>
+        </div>
+        <h3>Ответы сервера в порядке завершения</h3>
         <ol class="responses" id="raceResponses"></ol>
     </section>
 </main>

@@ -21,8 +21,11 @@ public class ScheduleService {
 
     public enum SlotState { FREE, MINE, TAKEN, PAST }
 
-    /** Одна клетка сетки. firstOfBooking — true в первой клетке брони (там пишем имя и тему). */
-    public record SlotCell(LocalTime time, SlotState state, Booking booking, boolean firstOfBooking) {
+    /**
+     * Одна клетка сетки. firstOfBooking — true в первой клетке брони (там пишем имя и тему),
+     * span — сколько клеток занимает бронь начиная с этой (чтобы подпись не вылезала за бронь).
+     */
+    public record SlotCell(LocalTime time, SlotState state, Booking booking, boolean firstOfBooking, int span) {
     }
 
     public record RoomRow(Room room, List<SlotCell> cells) {
@@ -72,7 +75,13 @@ public class ScheduleService {
                     state = SlotState.FREE;
                 }
                 boolean first = booking != null && booking != previous;
-                cells.add(new SlotCell(time, state, booking, first));
+                int span = 0;
+                if (first) {
+                    LocalDateTime end = booking.getEndTime().isBefore(dayEnd) ? booking.getEndTime() : dayEnd;
+                    long minutes = java.time.Duration.between(slotStart, end).toMinutes();
+                    span = (int) Math.max(1, (minutes + BookingRules.SLOT_MINUTES - 1) / BookingRules.SLOT_MINUTES);
+                }
+                cells.add(new SlotCell(time, state, booking, first, span));
                 previous = booking;
             }
             rows.add(new RoomRow(room, cells));

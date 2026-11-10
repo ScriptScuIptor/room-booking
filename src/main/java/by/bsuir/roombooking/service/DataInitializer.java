@@ -6,6 +6,7 @@ import by.bsuir.roombooking.repository.AppUserRepository;
 import by.bsuir.roombooking.repository.RoomRepository;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
+import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -13,6 +14,7 @@ import java.util.List;
 
 /** Заполняет справочники при первом запуске (если таблицы пустые). */
 @Component
+@Order(1)
 public class DataInitializer implements ApplicationRunner {
 
     private final RoomRepository roomRepository;
