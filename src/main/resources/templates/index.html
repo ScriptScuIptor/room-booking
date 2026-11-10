@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Расписание')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header('schedule')}"></header>
+
+<main>
+    <div th:replace="~{fragments/layout :: messages}"></div>
+
+    <div class="alert info" th:if="${currentUser == null}">
+        Выберите себя в списке «Я» справа вверху, чтобы бронировать комнаты.
+    </div>
+
+    <!-- Выбор даты -->
+    <form class="date-nav" th:action="@{/}" method="get">
+        <a class="btn" th:href="@{/(date=${prevDate})}">&larr;</a>
+        <input type="date" name="date" th:value="${date}" onchange="this.form.submit()">
+        <a class="btn" th:href="@{/(date=${nextDate})}">&rarr;</a>
+        <a class="btn" th:href="@{/(date=${today})}">Сегодня</a>
+    </form>
+
+    <div class="legend">
+        <span><i class="swatch free"></i>свободно</span>
+        <span><i class="swatch taken"></i>занято</span>
+        <span><i class="swatch mine"></i>моя бронь</span>
+        <span><i class="swatch past"></i>прошло</span>
+    </div>
+
+    <!-- Сетка «комнаты × слоты по 30 минут» -->
+    <div class="grid-wrap">
+        <table class="grid">
+            <thead>
+            <tr>
+                <th class="room-col">Комната</th>
+                <th th:each="slot : ${grid.slots}" th:text="${#temporals.format(slot, 'HH:mm')}">08:00</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="row : ${grid.rows}">
+                <th class="room-col">
+                    <span th:text="${row.room.name}">Альфа</span>
+                    <small th:text="${row.room.capacity} + ' мест'">4 места</small>
+                </th>
+                <td th:each="cell : ${row.cells}"
+                    th:class="'slot ' + ${#strings.toLowerCase(cell.state.name())}"
+                    th:attr="data-room-id=${row.room.id},data-room-name=${row.room.name},data-time=${#temporals.format(cell.time, 'HH:mm')}"
+                    th:title="${cell.booking != null} ? ${cell.booking.user.name + ': ' + cell.booking.topic + ' (' + #temporals.format(cell.booking.startTime, 'HH:mm') + '–' + #temporals.format(cell.booking.endTime, 'HH:mm') + ')'} : ${#temporals.format(cell.time, 'HH:mm')}">
+                    <span th:if="${cell.firstOfBooking}" th:text="${cell.booking.user.name}">Борис</span>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+
+<!-- Модальное окно бронирования (показывается из schedule.js) -->
+<div class="modal-backdrop" id="bookingModal" hidden>
+    <form class="modal" th:action="@{/bookings}" method="post">
+        <h2>Бронирование</h2>
+        <p class="modal-summary" id="modalSummary">Комната, время</p>
+
+        <input type="hidden" name="roomId" id="formRoomId">
+        <input type="hidden" name="date" th:value="${date}">
+        <input type="hidden" name="startTime" id="formStartTime">
+
+        <label for="formDuration">Длительность</label>
+        <select name="durationMinutes" id="formDuration">
+            <option value="30">30 минут</option>
+            <option value="60" selected>1 час</option>
+            <option value="90">1,5 часа</option>
+            <option value="120">2 часа</option>
+            <option value="150">2,5 часа</option>
+            <option value="180">3 часа</option>
+        </select>
+
+        <label for="formTopic">Тема встречи</label>
+        <input type="text" name="topic" id="formTopic" maxlength="200" required placeholder="Например, планёрка">
+
+        <div class="modal-actions">
+            <button type="button" class="btn" id="modalCancel">Отмена</button>
+            <button type="submit" class="btn primary">Забронировать</button>
+        </div>
+    </form>
+</div>
+
+<script th:inline="javascript">
+    window.HAS_USER = /*[[${currentUser != null}]]*/ false;
+</script>
+<script th:src="@{/js/schedule.js}"></script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+# Сборка
+target/
+
+# База H2 (создаётся при запуске)
+data/
+*.mv.db
+*.trace.db
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+
+# ОС
+.DS_Store
+Thumbs.db

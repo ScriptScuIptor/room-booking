@@ -1,0 +1,139 @@
+:root {
+    --bg: #f5f6f8;
+    --panel: #ffffff;
+    --text: #1f2430;
+    --muted: #6b7280;
+    --border: #dfe3ea;
+    --accent: #2f5bd3;
+
+    --free: #c9efd3;
+    --free-hover: #8fdca5;
+    --taken: #c7cbd1;
+    --mine: #b9a6f5;
+    --past: #eceef1;
+
+    --ok: #1f8a4c;
+    --fail: #c0392b;
+}
+
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 15px;
+}
+
+main { max-width: 1400px; margin: 0 auto; padding: 20px 16px 40px; }
+h1 { font-size: 24px; margin: 8px 0 12px; }
+h2 { font-size: 18px; margin: 24px 0 8px; }
+code { background: #eef0f4; padding: 1px 5px; border-radius: 4px; }
+.muted { color: var(--muted); }
+.lead { max-width: 900px; line-height: 1.5; }
+
+/* --- Шапка --- */
+.topbar {
+    display: flex; align-items: center; gap: 24px; flex-wrap: wrap;
+    padding: 10px 16px; background: #1f2a44; color: #fff;
+}
+.brand { font-weight: 700; font-size: 18px; }
+.topbar nav { display: flex; gap: 4px; flex: 1; flex-wrap: wrap; }
+.topbar nav a { color: #c9d3ea; text-decoration: none; padding: 6px 12px; border-radius: 6px; }
+.topbar nav a.active, .topbar nav a:hover { background: #33416a; color: #fff; }
+.user-select { display: flex; align-items: center; gap: 8px; }
+.user-select select { font-size: 15px; padding: 5px 8px; border-radius: 6px; }
+
+/* --- Кнопки и формы --- */
+.btn {
+    display: inline-block; padding: 7px 14px; border: 1px solid var(--border); border-radius: 6px;
+    background: var(--panel); color: var(--text); text-decoration: none; cursor: pointer; font-size: 14px;
+}
+.btn:hover { border-color: var(--accent); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn.danger { color: var(--fail); border-color: #e8b4ad; }
+.btn.big { font-size: 17px; padding: 12px 22px; }
+.btn:disabled { opacity: .6; cursor: wait; }
+input, select { font: inherit; padding: 6px 8px; border: 1px solid var(--border); border-radius: 6px; background: #fff; }
+
+/* --- Сообщения --- */
+.alert { padding: 10px 14px; border-radius: 8px; margin: 10px 0; border: 1px solid; }
+.alert.success { background: #e5f6ec; border-color: #9fd6b3; color: #145c33; }
+.alert.error { background: #fdecea; border-color: #f0aaa1; color: #8e2418; font-weight: 600; }
+.alert.info { background: #e9f0fd; border-color: #b4c8f2; color: #1d3f8f; }
+
+/* --- Сетка расписания --- */
+.date-nav { display: flex; gap: 8px; align-items: center; margin: 8px 0; flex-wrap: wrap; }
+.legend { display: flex; gap: 16px; margin: 10px 0; color: var(--muted); font-size: 13px; flex-wrap: wrap; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.swatch { width: 16px; height: 16px; border-radius: 3px; display: inline-block; border: 1px solid var(--border); }
+.swatch.free { background: var(--free); }
+.swatch.taken { background: var(--taken); }
+.swatch.mine { background: var(--mine); }
+.swatch.past { background: var(--past); }
+
+.grid-wrap { overflow-x: auto; background: var(--panel); border: 1px solid var(--border); border-radius: 8px; }
+.grid { border-collapse: collapse; width: 100%; min-width: 1100px; }
+.grid th, .grid td { border: 1px solid var(--border); text-align: center; }
+.grid thead th { font-size: 11px; font-weight: 500; color: var(--muted); padding: 6px 2px; }
+.grid .room-col {
+    text-align: left; padding: 8px 10px; min-width: 110px; position: sticky; left: 0; background: var(--panel); z-index: 1;
+}
+.grid .room-col small { display: block; color: var(--muted); font-weight: 400; }
+.slot { height: 48px; font-size: 11px; padding: 2px; white-space: nowrap; overflow: hidden; }
+.slot.free { background: var(--free); cursor: pointer; }
+.slot.free:hover { background: var(--free-hover); }
+.slot.taken { background: var(--taken); color: #333; }
+.slot.mine { background: var(--mine); color: #2a1a66; font-weight: 600; }
+.slot.past { background: var(--past); }
+
+/* --- Модальное окно --- */
+.modal-backdrop {
+    position: fixed; inset: 0; background: rgba(20, 25, 40, .45);
+    display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 10;
+}
+.modal-backdrop[hidden] { display: none; }
+.modal {
+    background: var(--panel); border-radius: 10px; padding: 20px 22px; width: 100%; max-width: 420px;
+    display: flex; flex-direction: column; gap: 8px; box-shadow: 0 10px 30px rgba(0, 0, 0, .2);
+}
+.modal h2 { margin: 0; }
+.modal-summary { margin: 0 0 6px; color: var(--muted); }
+.modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
+
+/* --- Мои брони --- */
+table.list { border-collapse: collapse; width: 100%; background: var(--panel); border: 1px solid var(--border); }
+table.list th, table.list td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: left; }
+table.list form { margin: 0; }
+
+/* --- Демо гонки --- */
+.race-panel {
+    display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 16px;
+}
+.race-panel label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
+.race-panel .toggle {
+    flex-direction: row; align-items: center; gap: 8px; font-size: 15px; color: var(--fail); font-weight: 600;
+    padding: 8px 12px; border: 1px dashed #f0aaa1; border-radius: 6px;
+}
+.race-panel .toggle input { width: 20px; height: 20px; }
+.race-buttons { display: flex; gap: 8px; }
+
+.race-result { margin-top: 20px; }
+.mode { font-weight: 700; font-size: 16px; padding: 8px 12px; border-radius: 6px; display: inline-block; }
+.mode.safe { background: #e5f6ec; color: var(--ok); }
+.mode.unsafe { background: #fdecea; color: var(--fail); }
+.counters { display: flex; gap: 16px; margin: 16px 0; flex-wrap: wrap; }
+.counter {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+    padding: 14px 24px; min-width: 160px; display: flex; flex-direction: column; align-items: center;
+}
+.counter b { font-size: 48px; line-height: 1.1; }
+.counter span { color: var(--muted); }
+.counter.ok b { color: var(--ok); }
+.counter.fail b { color: var(--fail); }
+.responses { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 12px 12px 12px 36px; }
+.responses li { padding: 3px 0; }
+.responses li.ok { color: var(--ok); font-weight: 600; }
+.responses li.fail { color: var(--fail); }

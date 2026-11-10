@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Мои брони')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header('my')}"></header>
+
+<main>
+    <div th:replace="~{fragments/layout :: messages}"></div>
+
+    <div class="alert info" th:if="${currentUser == null}">
+        Выберите себя в списке «Я» справа вверху, чтобы увидеть свои брони.
+    </div>
+
+    <th:block th:if="${currentUser != null}">
+        <h1 th:text="'Брони: ' + ${currentUser.name}">Брони</h1>
+
+        <h2>Предстоящие</h2>
+        <p th:if="${#lists.isEmpty(upcoming)}" class="muted">Предстоящих броней нет.</p>
+        <table class="list" th:unless="${#lists.isEmpty(upcoming)}">
+            <thead>
+            <tr><th>Дата</th><th>Время</th><th>Комната</th><th>Тема</th><th></th></tr>
+            </thead>
+            <tbody>
+            <tr th:each="b : ${upcoming}">
+                <td>
+                    <a th:href="@{/(date=${b.startTime.toLocalDate()})}"
+                       th:text="${#temporals.format(b.startTime, 'dd.MM.yyyy')}">01.01.2026</a>
+                </td>
+                <td th:text="${#temporals.format(b.startTime, 'HH:mm')} + '–' + ${#temporals.format(b.endTime, 'HH:mm')}">10:00–11:00</td>
+                <td th:text="${b.room.name}">Альфа</td>
+                <td th:text="${b.topic}">Тема</td>
+                <td>
+                    <form th:action="@{/bookings/{id}/cancel(id=${b.id})}" method="post"
+                          onsubmit="return confirm('Отменить эту бронь?')">
+                        <button type="submit" class="btn danger">Отменить</button>
+                    </form>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+
+        <h2>Прошедшие</h2>
+        <p th:if="${#lists.isEmpty(past)}" class="muted">Прошедших броней нет.</p>
+        <table class="list muted" th:unless="${#lists.isEmpty(past)}">
+            <thead>
+            <tr><th>Дата</th><th>Время</th><th>Комната</th><th>Тема</th></tr>
+            </thead>
+            <tbody>
+            <tr th:each="b : ${past}">
+                <td th:text="${#temporals.format(b.startTime, 'dd.MM.yyyy')}">01.01.2026</td>
+                <td th:text="${#temporals.format(b.startTime, 'HH:mm')} + '–' + ${#temporals.format(b.endTime, 'HH:mm')}">10:00–11:00</td>
+                <td th:text="${b.room.name}">Альфа</td>
+                <td th:text="${b.topic}">Тема</td>
+            </tr>
+            </tbody>
+        </table>
+    </th:block>
+</main>
+</body>
+</html>
