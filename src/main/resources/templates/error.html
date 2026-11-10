@@ -5,7 +5,13 @@
 <!-- Своя страница ошибки вместо стандартной Whitelabel Error Page -->
 <header class="topbar">
     <div class="topbar-inner">
-        <a class="brand" th:href="@{/}"><span class="brand-mark">▦</span> Переговорные</a>
+        <a class="brand" th:href="@{/}">
+            <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="3" y="4" width="18" height="16" rx="4"/>
+                <path d="M3 10h18M9 4v16"/>
+            </svg>
+            <span>Переговорные</span>
+        </a>
         <nav class="nav">
             <a th:href="@{/}">Расписание</a>
             <a th:href="@{/my}">Мои брони</a>
@@ -14,16 +20,17 @@
     </div>
 </header>
 
-<main class="page">
-    <div class="alert error">
-        <span class="alert-icon">!</span>
-        <span class="alert-text" th:switch="${status}">
-            <th:block th:case="404">Такой страницы нет (ошибка 404).</th:block>
-            <th:block th:case="400">Некорректный запрос: проверьте адрес и параметры (ошибка 400).</th:block>
-            <th:block th:case="*" th:text="'Что-то пошло не так на сервере (ошибка ' + ${status} + '). Подробности — в консоли приложения.'">Ошибка</th:block>
-        </span>
-    </div>
-    <p><a class="btn primary" th:href="@{/}">Вернуться к расписанию</a></p>
+<main class="page narrow">
+    <section class="error-box" th:switch="${status}">
+        <h1 th:case="404">Такой страницы нет</h1>
+        <h1 th:case="400">Не получилось разобрать запрос</h1>
+        <h1 th:case="*">На сервере произошла ошибка</h1>
+        <p th:if="${status == 404}">Проверьте адрес или вернитесь к расписанию.</p>
+        <p th:if="${status == 400}">В адресе неверный параметр, например дата. Вернитесь к расписанию и выберите день заново.</p>
+        <p th:if="${status != 404 and status != 400}"
+           th:text="'Код ошибки ' + ${status} + '. Подробности — в консоли приложения.'">Код ошибки 500.</p>
+        <a class="btn primary" th:href="@{/}">Вернуться к расписанию</a>
+    </section>
 </main>
 </body>
 </html>

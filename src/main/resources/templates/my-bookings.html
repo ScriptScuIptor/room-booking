@@ -4,66 +4,64 @@
 <body>
 <header th:replace="~{fragments/layout :: header('my')}"></header>
 
-<main class="page">
-    <div th:replace="~{fragments/layout :: messages(true)}"></div>
+<main class="page narrow">
+    <div th:replace="~{fragments/layout :: userHint}"></div>
 
-    <div class="page-head">
+    <section class="day-head">
         <div>
             <h1>Мои брони</h1>
-            <p class="subtitle" th:if="${currentUser != null}"
-               th:text="'Пользователь: ' + ${currentUser.name}">Пользователь: Анна</p>
+            <p class="day-sub" th:if="${currentUser != null}"
+               th:text="${#lists.size(upcoming)} == 0 ? 'Впереди встреч нет' : ('Впереди встреч: ' + ${#lists.size(upcoming)})">Впереди встреч: 3</p>
         </div>
-        <a class="btn primary" th:href="@{/}">+ Забронировать</a>
-    </div>
+        <a class="btn primary" th:href="@{/}">Забронировать комнату</a>
+    </section>
 
-    <th:block th:if="${currentUser != null}">
-        <section class="card">
-            <h2>Предстоящие <span class="count" th:text="${#lists.size(upcoming)}">0</span></h2>
-            <p th:if="${#lists.isEmpty(upcoming)}" class="empty">
-                Предстоящих броней нет. Откройте <a th:href="@{/}">расписание</a> и нажмите на зелёный слот.
-            </p>
-            <table class="list" th:unless="${#lists.isEmpty(upcoming)}">
-                <thead>
-                <tr><th>Дата</th><th>Время</th><th>Комната</th><th>Тема встречи</th><th class="actions">Действие</th></tr>
-                </thead>
-                <tbody>
-                <tr th:each="b : ${upcoming}">
-                    <td>
-                        <a th:href="@{/(date=${b.startTime.toLocalDate()})}" title="Открыть день в расписании"
-                           th:text="${#temporals.format(b.startTime, 'd MMMM, EEE')}">10 ноября, вт</a>
-                    </td>
-                    <td class="nowrap" th:text="${#temporals.format(b.startTime, 'HH:mm')} + ' – ' + ${#temporals.format(b.endTime, 'HH:mm')}">10:00 – 11:00</td>
-                    <td th:text="${b.room.name}">Альфа</td>
-                    <td th:text="${b.topic}">Тема</td>
-                    <td class="actions">
-                        <form th:action="@{/bookings/{id}/cancel(id=${b.id})}" method="post"
-                              onsubmit="return confirm('Отменить эту бронь?')">
-                            <button type="submit" class="btn danger small">Отменить</button>
-                        </form>
-                    </td>
-                </tr>
-                </tbody>
-            </table>
+    <th:block th:if="${currentUser != null}" th:with="color='u' + ${(currentUser.id - 1) % 4}">
+        <section class="panel">
+            <h2>Предстоящие</h2>
+            <div class="empty" th:if="${#lists.isEmpty(upcoming)}">
+                <p>Предстоящих броней нет.</p>
+                <a class="btn" th:href="@{/}">Открыть расписание</a>
+            </div>
+            <ul class="booking-list" th:unless="${#lists.isEmpty(upcoming)}">
+                <li th:each="b : ${upcoming}" th:class="${color}">
+                    <a class="date-tile" th:href="@{/(date=${b.startTime.toLocalDate()})}" title="Открыть день в расписании">
+                        <b th:text="${#temporals.format(b.startTime, 'd')}">11</b>
+                        <span th:text="${#temporals.format(b.startTime, 'MMM')}">нояб.</span>
+                    </a>
+                    <div class="booking-main">
+                        <p class="booking-topic" th:text="${b.topic}">Тема</p>
+                        <p class="booking-meta"
+                           th:text="${b.room.name} + ', ' + ${#temporals.format(b.startTime, 'EEEE')} + ', ' + ${#temporals.format(b.startTime, 'HH:mm')} + '–' + ${#temporals.format(b.endTime, 'HH:mm')}">Альфа, среда, 10:00–11:00</p>
+                    </div>
+                    <form th:action="@{/bookings/{id}/cancel(id=${b.id})}" method="post"
+                          onsubmit="return confirm('Отменить эту бронь?')">
+                        <button type="submit" class="btn danger">Отменить</button>
+                    </form>
+                </li>
+            </ul>
         </section>
 
-        <section class="card">
-            <h2>Прошедшие <span class="count" th:text="${#lists.size(past)}">0</span></h2>
-            <p th:if="${#lists.isEmpty(past)}" class="empty">Прошедших броней нет.</p>
-            <table class="list past" th:unless="${#lists.isEmpty(past)}">
-                <thead>
-                <tr><th>Дата</th><th>Время</th><th>Комната</th><th>Тема встречи</th></tr>
-                </thead>
-                <tbody>
-                <tr th:each="b : ${past}">
-                    <td th:text="${#temporals.format(b.startTime, 'd MMMM, EEE')}">10 ноября, вт</td>
-                    <td class="nowrap" th:text="${#temporals.format(b.startTime, 'HH:mm')} + ' – ' + ${#temporals.format(b.endTime, 'HH:mm')}">10:00 – 11:00</td>
-                    <td th:text="${b.room.name}">Альфа</td>
-                    <td th:text="${b.topic}">Тема</td>
-                </tr>
-                </tbody>
-            </table>
+        <section class="panel quiet">
+            <h2>Прошедшие</h2>
+            <p class="empty-line" th:if="${#lists.isEmpty(past)}">Прошедших броней нет.</p>
+            <ul class="booking-list past" th:unless="${#lists.isEmpty(past)}">
+                <li th:each="b : ${past}">
+                    <span class="date-tile">
+                        <b th:text="${#temporals.format(b.startTime, 'd')}">10</b>
+                        <span th:text="${#temporals.format(b.startTime, 'MMM')}">нояб.</span>
+                    </span>
+                    <div class="booking-main">
+                        <p class="booking-topic" th:text="${b.topic}">Тема</p>
+                        <p class="booking-meta"
+                           th:text="${b.room.name} + ', ' + ${#temporals.format(b.startTime, 'HH:mm')} + '–' + ${#temporals.format(b.endTime, 'HH:mm')}">Альфа, 10:00–11:00</p>
+                    </div>
+                </li>
+            </ul>
         </section>
     </th:block>
 </main>
+
+<div th:replace="~{fragments/layout :: toasts}"></div>
 </body>
 </html>

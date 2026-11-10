@@ -3,50 +3,68 @@
 <head th:fragment="head(title)">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title th:text="${title} + ' · Переговорные'">Переговорные</title>
+    <title th:text="${title} + ' — Переговорные'">Переговорные</title>
+    <link rel="preload" th:href="@{/fonts/inter-cyrillic.woff2}" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" th:href="@{/css/app.css}">
+    <script th:src="@{/js/toast.js}" defer></script>
 </head>
 <body>
 
 <!-- Шапка: навигация и выбор текущего пользователя (хранится в сессии) -->
 <header th:fragment="header(active)" class="topbar">
     <div class="topbar-inner">
-        <a class="brand" th:href="@{/}">
-            <span class="brand-mark">▦</span> Переговорные
+        <a class="brand" th:href="@{/}" aria-label="Переговорные — на главную">
+            <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="3" y="4" width="18" height="16" rx="4"/>
+                <path d="M3 10h18M9 4v16"/>
+            </svg>
+            <span>Переговорные</span>
         </a>
-        <nav class="nav">
-            <a th:href="@{/}" th:classappend="${active == 'schedule'} ? 'active'">Расписание</a>
-            <a th:href="@{/my}" th:classappend="${active == 'my'} ? 'active'">Мои брони</a>
-            <a th:href="@{/race}" th:classappend="${active == 'race'} ? 'active'">Демо гонки</a>
+        <nav class="nav" aria-label="Разделы">
+            <a th:href="@{/}" th:classappend="${active == 'schedule'} ? 'active'"
+               th:attr="aria-current=${active == 'schedule'} ? 'page' : null">Расписание</a>
+            <a th:href="@{/my}" th:classappend="${active == 'my'} ? 'active'"
+               th:attr="aria-current=${active == 'my'} ? 'page' : null">Мои брони</a>
+            <a th:href="@{/race}" th:classappend="${active == 'race'} ? 'active'"
+               th:attr="aria-current=${active == 'race'} ? 'page' : null">Демо гонки</a>
         </nav>
-        <form class="user-select" th:action="@{/user}" method="post">
-            <label for="userId">Вы:</label>
-            <select id="userId" name="userId" onchange="this.form.submit()"
-                    th:classappend="${currentUser == null} ? 'attention'">
-                <option value="" disabled th:selected="${currentUser == null}">выберите себя</option>
-                <option th:each="u : ${users}" th:value="${u.id}" th:text="${u.name}"
-                        th:selected="${currentUser != null and currentUser.id == u.id}">Имя</option>
-            </select>
+
+        <!-- Каждый пользователь — кружок своего цвета; этим же цветом рисуются его брони -->
+        <form class="who" th:action="@{/user}" method="post">
+            <span class="who-label" th:text="${currentUser != null} ? ${currentUser.name} : 'Кто вы?'">Кто вы?</span>
+            <div class="avatars" role="group" aria-label="Выбрать пользователя">
+                <button th:each="u : ${users}" type="submit" name="userId" th:value="${u.id}"
+                        th:class="'avatar u' + ${(u.id - 1) % 4}"
+                        th:classappend="${currentUser != null and currentUser.id == u.id} ? 'current'"
+                        th:attr="aria-pressed=${currentUser != null and currentUser.id == u.id}"
+                        th:title="'Войти как ' + ${u.name}"
+                        th:text="${#strings.substring(u.name, 0, 1)}">А</button>
+            </div>
             <input type="hidden" name="redirect" th:value="${currentUri}">
-            <noscript><button type="submit" class="btn">OK</button></noscript>
         </form>
     </div>
 </header>
 
-<!-- Сообщения всегда стоят первыми на странице: успех, понятный отказ или подсказка -->
-<div th:fragment="messages(userHint)" class="messages" id="messages">
-    <div class="alert success" th:if="${success}">
-        <span class="alert-icon">✓</span><span class="alert-text" th:text="${success}">Успех</span>
-        <button type="button" class="alert-close" aria-label="Закрыть" onclick="this.parentElement.remove()">×</button>
+<!--
+  Всплывающие уведомления. Flash-сообщения сервера рисуются сразу (работают и без JavaScript),
+  toast.js добавляет к ним автоскрытие и показывает уведомления из fetch-запросов.
+-->
+<div th:fragment="toasts" class="toasts" id="toasts" aria-live="polite">
+    <div class="toast success" th:if="${success}" role="status">
+        <span class="toast-icon" aria-hidden="true">✓</span>
+        <span class="toast-text" th:text="${success}">Успех</span>
+        <button type="button" class="toast-close" aria-label="Закрыть">×</button>
     </div>
-    <div class="alert error" th:if="${error}">
-        <span class="alert-icon">!</span><span class="alert-text" th:text="${error}">Ошибка</span>
-        <button type="button" class="alert-close" aria-label="Закрыть" onclick="this.parentElement.remove()">×</button>
+    <div class="toast error" th:if="${error}" role="alert">
+        <span class="toast-icon" aria-hidden="true">!</span>
+        <span class="toast-text" th:text="${error}">Ошибка</span>
+        <button type="button" class="toast-close" aria-label="Закрыть">×</button>
     </div>
-    <div class="alert info" th:if="${userHint and currentUser == null}">
-        <span class="alert-icon">i</span>
-        <span class="alert-text">Выберите себя в списке «Вы» справа вверху: без этого бронировать и отменять брони нельзя.</span>
-    </div>
+</div>
+
+<!-- Подсказка, если пользователь ещё не выбран -->
+<div th:fragment="userHint" class="notice" th:if="${currentUser == null}">
+    Нажмите на свой кружок справа вверху — без этого бронировать и отменять брони нельзя.
 </div>
 
 </body>

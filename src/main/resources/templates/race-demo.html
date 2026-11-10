@@ -5,92 +5,94 @@
 <header th:replace="~{fragments/layout :: header('race')}"></header>
 
 <main class="page">
-    <!-- Сюда race.js выводит сообщения об успехе и ошибке -->
-    <div th:replace="~{fragments/layout :: messages(false)}"></div>
-
-    <div class="page-head">
+    <section class="day-head">
         <div>
             <h1>Демо гонки</h1>
-            <p class="subtitle">10 одновременных запросов на один и тот же слот от разных пользователей</p>
+            <p class="lead">
+                Десять человек в одно мгновение бронируют один и тот же слот. Слева сервер берёт блокировку
+                строки комнаты, справа проверяет без неё. Правильный итог — ровно одна бронь.
+            </p>
         </div>
-    </div>
-
-    <div class="card explain">
-        <div>
-            <h3 class="safe-title">С блокировкой</h3>
-            <p>Каждый запрос в своей транзакции делает <code>SELECT … FOR UPDATE</code> строки комнаты.
-                Запросы встают в очередь, второй видит бронь первого → <b>1 успех, 9 отказов</b>.</p>
-        </div>
-        <div>
-            <h3 class="unsafe-title">Без блокировки</h3>
-            <p>Все запросы одновременно проверяют «свободно ли?», все видят «да» и все сохраняют бронь →
-                <b>двойные брони</b> в базе.</p>
-        </div>
-    </div>
-
-    <section class="card race-panel">
-        <h2>Параметры</h2>
-        <div class="race-fields">
-            <div class="field">
-                <label for="raceRoom">Комната</label>
-                <select id="raceRoom">
-                    <option th:each="r : ${rooms}" th:value="${r.id}" th:text="${r.name}">Альфа</option>
-                </select>
-            </div>
-            <div class="field">
-                <label for="raceDate">Дата</label>
-                <input type="date" id="raceDate" th:value="${defaultDate}">
-            </div>
-            <div class="field">
-                <label for="raceTime">Начало</label>
-                <select id="raceTime">
-                    <th:block th:each="h : ${#numbers.sequence(8, 19)}" th:with="hh=${h < 10 ? '0' + h : '' + h}">
-                        <option th:value="${hh} + ':00'" th:text="${hh} + ':00'" th:selected="${h == 10}">10:00</option>
-                        <option th:value="${hh} + ':30'" th:text="${hh} + ':30'">10:30</option>
-                    </th:block>
-                </select>
-            </div>
-            <div class="field">
-                <label for="raceDuration">Длительность</label>
-                <select id="raceDuration">
-                    <option value="30">30 минут</option>
-                    <option value="60" selected>1 час</option>
-                    <option value="120">2 часа</option>
-                </select>
-            </div>
-        </div>
-
-        <label class="switch">
-            <input type="checkbox" id="raceUnsafe">
-            <span class="switch-track"><span class="switch-thumb"></span></span>
-            <span class="switch-text">
-                <b>Без блокировки</b>
-                <small id="raceModeHint">Выключено: защищённый режим с SELECT … FOR UPDATE</small>
-            </span>
-        </label>
-
-        <div class="race-buttons">
-            <button type="button" class="btn primary big" id="raceRun">Отправить 10 запросов</button>
-            <button type="button" class="btn" id="raceClear">Очистить слот</button>
-        </div>
-        <p class="hint">Перед каждым запуском слот очищается автоматически, остальные брони не затрагиваются.</p>
     </section>
 
-    <section class="card race-result" id="raceResult" hidden>
-        <div class="result-head">
-            <h2>Результат</h2>
-            <span class="mode" id="raceMode"></span>
+    <section class="panel race-setup" aria-label="Параметры опыта">
+        <div class="field">
+            <label for="raceRoom">Комната</label>
+            <select id="raceRoom">
+                <option th:each="r : ${rooms}" th:value="${r.id}" th:text="${r.name}">Альфа</option>
+            </select>
         </div>
-        <div class="counters">
-            <div class="counter ok"><b id="okCount">0</b><span>успешных броней</span></div>
-            <div class="counter fail"><b id="failCount">0</b><span>отказов</span></div>
-            <div class="counter db"><b id="dbCount">0</b><span>броней в базе на этот слот</span></div>
+        <div class="field">
+            <label for="raceDate">Дата</label>
+            <input type="date" id="raceDate" th:value="${defaultDate}">
         </div>
-        <h3>Ответы сервера в порядке завершения</h3>
-        <ol class="responses" id="raceResponses"></ol>
+        <div class="field">
+            <label for="raceTime">Начало</label>
+            <select id="raceTime">
+                <th:block th:each="h : ${#numbers.sequence(8, 19)}" th:with="hh=${h < 10 ? '0' + h : '' + h}">
+                    <option th:value="${hh} + ':00'" th:text="${hh} + ':00'" th:selected="${h == 10}">10:00</option>
+                    <option th:value="${hh} + ':30'" th:text="${hh} + ':30'">10:30</option>
+                </th:block>
+            </select>
+        </div>
+        <div class="field">
+            <label for="raceDuration">Длительность</label>
+            <select id="raceDuration">
+                <option value="30">30 минут</option>
+                <option value="60" selected>1 час</option>
+                <option value="120">2 часа</option>
+            </select>
+        </div>
+        <button type="button" class="btn primary big" id="runBoth">Запустить оба опыта</button>
     </section>
+
+    <section class="lab">
+        <!-- Две колонки устроены одинаково; race.js различает их по data-use-lock -->
+        <article class="lab-col safe" data-use-lock="true" aria-labelledby="safeTitle">
+            <header class="lab-head">
+                <div>
+                    <h2 id="safeTitle">С блокировкой</h2>
+                    <p>Каждый запрос делает <code>SELECT … FOR UPDATE</code> строки комнаты и ждёт своей очереди.</p>
+                </div>
+                <button type="button" class="btn run">Запустить</button>
+            </header>
+            <ol class="chips" aria-label="10 запросов"></ol>
+            <footer class="score" aria-live="polite">
+                <div class="score-main">
+                    <span class="score-ok"><b>0</b> успешно</span>
+                    <span class="score-fail"><b>0</b> отказов</span>
+                </div>
+                <p class="score-db">Ещё не запускали</p>
+            </footer>
+        </article>
+
+        <article class="lab-col unsafe" data-use-lock="false" aria-labelledby="unsafeTitle">
+            <header class="lab-head">
+                <div>
+                    <h2 id="unsafeTitle">Без блокировки</h2>
+                    <p>Все запросы одновременно проверяют «свободно ли?», и каждый видит, что да.</p>
+                </div>
+                <button type="button" class="btn run">Запустить</button>
+            </header>
+            <ol class="chips" aria-label="10 запросов"></ol>
+            <footer class="score" aria-live="polite">
+                <div class="score-main">
+                    <span class="score-ok"><b>0</b> успешно</span>
+                    <span class="score-fail"><b>0</b> отказов</span>
+                </div>
+                <p class="score-db">Ещё не запускали</p>
+            </footer>
+        </article>
+    </section>
+
+    <p class="hint">
+        Перед каждым опытом слот очищается, остальные брони не трогаются. Плашки окрашиваются в том порядке,
+        в каком сервер ответил; на каждой — сколько миллисекунд запрос провёл на сервере.
+        Без блокировки в браузере обычно успешны около шести запросов: браузер держит до шести соединений с одним сервером.
+    </p>
 </main>
 
+<div th:replace="~{fragments/layout :: toasts}"></div>
 <script th:inline="javascript">
     window.RACE_USERS = /*[[${users}]]*/ [];
 </script>

@@ -25,8 +25,9 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
- * Тестовые брони на сегодня и завтра, чтобы сетка на демонстрации не была пустой.
- * Создаются при запуске, если на сегодня и завтра ещё нет ни одной брони.
+ * Тестовые брони на сегодня, завтра и послезавтра, чтобы сетка на демонстрации не была пустой.
+ * Каждый день заполняется отдельно и только если на него ещё нет ни одной брони —
+ * так в день показа достаточно перезапустить приложение.
  * Вставляются напрямую через репозиторий, минуя BookingRules: утренние брони «сегодня»
  * могут быть уже в прошлом, и это нормально — так сетка выглядит реалистично.
  * <p>
@@ -51,17 +52,28 @@ public class DemoBookingsInitializer implements ApplicationRunner {
             new Demo(0, "Бета", "Вика", "10:00", "12:00", "Собеседование"),
             new Demo(0, "Бета", "Дима", "16:00", "17:00", "Созвон с заказчиком"),
             new Demo(0, "Гамма", "Анна", "11:00", "13:00", "Планирование спринта"),
-            new Demo(0, "Гамма", "Вика", "17:30", "18:00", "Короткая синхронизация"),
+            new Demo(0, "Гамма", "Вика", "17:30", "18:00", "Синхронизация"),
             new Demo(0, "Дельта", "Борис", "15:00", "18:00", "Общее собрание отдела"),
+            new Demo(0, "Дельта", "Дима", "08:30", "09:30", "Разбор инцидента"),
             // завтра
             new Demo(1, "Альфа", "Вика", "13:00", "14:00", "Обсуждение отчёта"),
             new Demo(1, "Альфа", "Дима", "16:30", "17:30", "Встреча один на один"),
             new Demo(1, "Бета", "Анна", "09:00", "10:30", "Подготовка к защите"),
             new Demo(1, "Бета", "Борис", "11:00", "12:00", "Код-ревью"),
+            new Demo(1, "Бета", "Вика", "14:30", "16:00", "Интервью с пользователями"),
             new Demo(1, "Гамма", "Дима", "10:00", "11:30", "Демо для заказчика"),
             new Demo(1, "Гамма", "Анна", "15:00", "16:00", "Ретроспектива"),
             new Demo(1, "Дельта", "Вика", "12:00", "14:00", "Воркшоп по SQL"),
-            new Demo(1, "Дельта", "Борис", "17:00", "19:00", "Хакатон: старт")
+            new Demo(1, "Дельта", "Борис", "17:00", "19:00", "Хакатон: старт"),
+            // послезавтра
+            new Demo(2, "Альфа", "Анна", "09:30", "10:30", "Планёрка"),
+            new Demo(2, "Альфа", "Борис", "12:00", "13:30", "Обед с партнёрами"),
+            new Demo(2, "Бета", "Дима", "08:00", "09:00", "Ранний созвон с Минском"),
+            new Demo(2, "Бета", "Вика", "13:00", "15:00", "Тренинг для новичков"),
+            new Demo(2, "Гамма", "Борис", "10:00", "12:00", "Архитектурный совет"),
+            new Demo(2, "Гамма", "Дима", "16:00", "17:30", "Разбор метрик"),
+            new Demo(2, "Дельта", "Анна", "14:00", "17:00", "Лекция по транзакциям"),
+            new Demo(2, "Дельта", "Вика", "18:00", "19:30", "Клуб чтения")
     );
 
     private final RoomRepository roomRepository;
@@ -81,24 +93,26 @@ public class DemoBookingsInitializer implements ApplicationRunner {
     @Transactional
     public void run(ApplicationArguments args) {
         LocalDate today = LocalDate.now(clock);
-        boolean hasBookings = !bookingRepository.findAllOverlapping(
-                today.atTime(BookingRules.WORK_START), today.plusDays(1).atTime(BookingRules.WORK_END)).isEmpty();
-        if (hasBookings) {
-            return;
-        }
-
         Map<String, Room> rooms = roomRepository.findAll().stream()
                 .collect(Collectors.toMap(Room::getName, Function.identity()));
         Map<String, AppUser> users = userRepository.findAll().stream()
                 .collect(Collectors.toMap(AppUser::getName, Function.identity()));
 
-        for (Demo d : DEMO) {
-            LocalDate day = today.plusDays(d.dayOffset());
-            bookingRepository.save(new Booking(rooms.get(d.room()), users.get(d.user()),
-                    new TimeInterval(
-                            day.atTime(LocalTime.parse(d.from())), day.atTime(LocalTime.parse(d.to()))),
-                    d.topic()));
+        for (int offset = 0; offset <= 2; offset++) {
+            LocalDate day = today.plusDays(offset);
+            boolean dayHasBookings = !bookingRepository.findAllOverlapping(
+                    day.atTime(BookingRules.WORK_START), day.atTime(BookingRules.WORK_END)).isEmpty();
+            if (dayHasBookings) {
+                continue;
+            }
+            int finalOffset = offset;
+            List<Demo> forDay = DEMO.stream().filter(d -> d.dayOffset() == finalOffset).toList();
+            for (Demo d : forDay) {
+                bookingRepository.save(new Booking(rooms.get(d.room()), users.get(d.user()),
+                        new TimeInterval(day.atTime(LocalTime.parse(d.from())), day.atTime(LocalTime.parse(d.to()))),
+                        d.topic()));
+            }
+            log.info("Добавлены тестовые брони на {}: {} шт.", day, forDay.size());
         }
-        log.info("Добавлены тестовые брони на {} и {}: {} шт.", today, today.plusDays(1), DEMO.size());
     }
 }
